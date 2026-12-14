@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOXPIPO | Cinematic Experience</title>
+
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+
+html, body {
+  background:#030605;
+  color:#fff;
+  font-family:Tahoma, sans-serif;
+  overflow-x:hidden;
+}
+
+body { overscroll-behavior-y: none; }
+
+#experience {
+  height:100vh;
+  height:100svh;
+  width:100%;
+  position:relative;
+  overflow:hidden;
+  background:#030605;
+}
+
+#world {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+.vignette {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,
+    transparent 30%,rgba(0,0,0,.7) 100%);
+  z-index:2;
+}
+
+.overlay {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px;
+}
+
+.scene-copy {
+  max-width:750px;
+  opacity:0;
+  transform:translateY(25px);
+  transition:opacity .6s, transform .6s;
+}
+
+.scene-copy.active {
+  opacity:1;
+  transform:translateY(0);
+}
+
+.eyebrow {
+  font-size:11px;
+  letter-spacing:5px;
+  color:#5ce8a4;
+  margin-bottom:22px;
+  direction:ltr;
+}
+
+h1 {
+  font-size:clamp(35px,7vw,85px);
+  font-weight:800;
+  line-height:1.15;
+  margin-bottom:22px;
+}
+
+p {
+  font-size:clamp(13px,2vw,18px);
+  line-height:2;
+  color:#b9c9c0;
+}
+
+#scroll-hint {
+  position:absolute;
+  z-index:5;
+  bottom:30px;
+  left:50%;
+  transform:translateX(-50%);
+  color:#a5c5b3;
+  font-size:12px;
+  letter-spacing:2px;
+  text-align:center;
+  transition:opacity .4s;
+}
+
+.scroll-line {
+  height:40px;
+  width:1px;
+  background:linear-gradient(transparent,#50e6a0);
+  margin:12px auto 0;
+  animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity:.3; transform:scaleY(.7); }
+  50% { opacity:1; transform:scaleY(1); }
+}
+
+#progress {
+  position:absolute;
+  top:0;
+  right:0;
+  width:0%;
+  height:2px;
+  background:#4ce69a;
+  z-index:10;
+}
+
+#skip {
+  position:absolute;
+  top:25px;
+  left:25px;
+  z-index:10;
+  pointer-events:auto;
+  border:1px solid #ffffff35;
+  background:#07150f99;
+  color:white;
+  padding:10px 18px;
+  border-radius:30px;
+  font-size:11px;
+  cursor:pointer;
+  backdrop-filter:blur(10px);
+}
+
+#enter {
+  pointer-events:auto;
+  display:inline-block;
+  margin-top:28px;
+  padding:14px 35px;
+  border:1px solid #4ce69a;
+  border-radius:30px;
+  background:#123d29;
+  color:white;
+  text-decoration:none;
+  opacity:0;
+  transition:.5s;
+}
+
+#enter.visible { opacity:1; }
+
+@media(max-width:600px) {
+  .overlay { padding:20px; }
+  .eyebrow { letter-spacing:3px; }
+}
+</style>
+</head>
+
+<body>
+
+<section id="experience">
+  <canvas id="world"></canvas>
+
+  <div class="vignette"></div>
+  <div id="progress"></div>
+
+  <button id="skip">SKIP INTRO ⏭</button>
+
+  <div class="overlay">
+    <div id="copy" class="scene-copy">
+      <div id="eyebrow" class="eyebrow"></div>
+      <h1 id="heading"></h1>
+      <p id="description"></p>
+      <a id="enter" href="https://YOUR-WEBSITE-URL.com">
+        ورود به FOXPIPO
+      </a>
+    </div>
+  </div>
+
+  <div id="scroll-hint">
+    SCROLL TO EXPLORE
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<div id="scroll-space"></div>
+
+<script type="module">
+
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import gsap from
+'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+import ScrollTrigger from
+'https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js';
+
+gsap.registerPlugin(ScrollTrigger);
+
+
+/* =====================================
+   1. CENTRAL CONTENT CONFIGURATION
+===================================== */
+
+const CONFIG = {
+
+  website: "https://YOUR-WEBSITE-URL.com",
+
+  scenes: [
+
+    {
+      id:"awakening",
+      eyebrow:"THE NEXT LEVEL OF TRADING INTELLIGENCE",
+      title:"Trade Smarter.<br>Grow Stronger.",
+      description:"برای ورود به دنیای بازار، اسکرول کن."
+    },
+
+    {
+      id:"market",
+      eyebrow:"01 · MARKET DNA",
+      title:"ساختار بازار را بشناس.",
+      description:"هر کندل بخشی از یک الگوی بزرگ‌تر است."
+    },
+
+    {
+      id:"pipo",
+      eyebrow:"02 · MEET YOUR COMPANION",
+      title:"بیشتر از یک ابزار.",
+      description:"پای پیپو به دنیای معامله‌گری باز می‌شود."
+    },
+
+    {
+      id:"intelligence",
+      eyebrow:"03 · INTELLIGENCE",
+      title:"همه‌چیز متصل.",
+      description:"ابزار، ژورنال، آموزش و تحلیل در یک محیط."
+    },
+
+    {
+      id:"final",
+      eyebrow:"WELCOME TO FOXPIPO",
+      title:"Trade Smarter.<br>Grow Stronger.",
+      description:"همراه، نه جایگزین تصمیم تو."
+    }
+
+  ]
+
+};
+
+
+/* =====================================
+   2. THREE.JS WORLD
+===================================== */
+
+const canvas = document.querySelector("#world");
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias:true,
+  alpha:false,
+  powerPreference:"high-performance"
+});
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 1.75)
+);
+
+renderer.setSize(
+  window.innerWidth,
+  window.innerHeight
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color("#030605");
+
+scene.fog = new THREE.FogExp2(
+  0x030605,
+  0.012
+);
+
+
+const camera = new THREE.PerspectiveCamera(
+  55,
+  window.innerWidth/window.innerHeight,
+  0.1,
+  1000
+);
+
+camera.position.set(0,0,12);
+
+
+const ambient = new THREE.AmbientLight(
+  0x7b9d8a,
+  0.8
+);
+
+scene.add(ambient);
+
+
+const mainLight = new THREE.PointLight(
+  0x36e98b,
+  120,
+  100
+);
+
+mainLight.position.set(0,5,-25);
+scene.add(mainLight);
+
+
+const backLight = new THREE.PointLight(
+  0x1675a0,
+  100,
+  100
+);
+
+backLight.position.set(-8,0,-80);
+scene.add(backLight);
+
+
+/* =====================================
+   3. ENVIRONMENT OBJECTS
+===================================== */
+
+const environment = new THREE.Group();
+scene.add(environment);
+
+
+// Floor grid
+
+const grid = new THREE.GridHelper(
+  200,
+  80,
+  0x1d6543,
+  0x123522
+);
+
+grid.position.set(0,-5,-85);
+grid.scale.set(1,1,1);
+
+environment.add(grid);
+
+
+// Floating 3D rings
+
+function createRing(z, size, color) {
+
+  const geometry = new THREE.TorusGeometry(
+    size,
+    0.035,
+    12,
+    100
+  );
+
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    emissive:color,
+    emissiveIntensity:0.65,
+    metalness:0.7,
+    roughness:0.3
+  });
+
+  const ring = new THREE.Mesh(
+    geometry,
+    material
+  );
+
+  ring.position.set(0,0,z);
+
+  environment.add(ring);
+
+  return ring;
+}
+
+const rings = [];
+
+for(let i=0;i<12;i++){
+
+  const ring = createRing(
+    -25-i*14,
+    3+i*.3,
+    0x19a96b
+  );
+
+  rings.push(ring);
+
+}
+
+
+// 3D floating particles
+
+const particleCount = 1000;
+
+const positions = new Float32Array(
+  particleCount*3
+);
+
+for(let i=0;i<particleCount;i++){
+
+  positions[i*3] = (Math.random()-.5)*35;
+
+  positions[i*3+1] = (Math.random()-.5)*25;
+
+  positions[i*3+2] = -Math.random()*230;
+
+}
+
+const particleGeometry = new THREE.BufferGeometry();
+
+particleGeometry.setAttribute(
+  "position",
+  new THREE.BufferAttribute(positions,3)
+);
+
+const particleMaterial = new THREE.PointsMaterial({
+
+  color:0x79efb1,
+
+  size:.055,
+
+  transparent:true,
+
+  opacity:.75,
+
+  sizeAttenuation:true
+
+});
+
+const particles = new THREE.Points(
+  particleGeometry,
+  particleMaterial
+);
+
+scene.add(particles);
+
+
+/* =====================================
+   4. FOX CHARACTER
+===================================== */
+
+// IMPORTANT:
+// Use the original approved transparent PNG.
+// Do not generate or redesign the fox.
+
+const loader = new THREE.TextureLoader();
+
+let fox = null;
+
+loader.load(
+  "./assets/fox-character.png",
+
+  texture => {
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const material = new THREE.SpriteMaterial({
+
+      map:texture,
+
+      transparent:true,
+
+      depthWrite:false
+
+    });
+
+    fox = new THREE.Sprite(material);
+
+    fox.position.set(0,0,-85);
+
+    fox.scale.set(5.5,7.5,1);
+
+    scene.add(fox);
+
+  },
+
+  undefined,
+
+  error => console.error("Fox image failed:",error)
+
+);
+
+
+/* =====================================
+   5. CAMERA CONTROL
+===================================== */
+
+const cameraRig = {
+
+  x:0,
+  y:0,
+  z:12,
+
+  targetX:0,
+  targetY:0,
+  targetZ:-25,
+
+  roll:0
+
+};
+
+
+function updateCamera(){
+
+  camera.position.set(
+    cameraRig.x,
+    cameraRig.y,
+    cameraRig.z
+  );
+
+  camera.lookAt(
+    cameraRig.targetX,
+    cameraRig.targetY,
+    cameraRig.targetZ
+  );
+
+  camera.rotateZ(cameraRig.roll);
+
+}
+
+
+/* =====================================
+   6. CINEMATIC TIMELINE
+===================================== */
+
+const intro = gsap.timeline({
+
+  scrollTrigger:{
+
+    trigger:"#experience",
+
+    start:"top top",
+
+    end:"+=5500",
+
+    scrub:1.4,
+
+    pin:true,
+
+    anticipatePin:1,
+
+    invalidateOnRefresh:true,
+
+    onUpdate:self => {
+
+      const progress = self.progress;
+
+      document.querySelector("#progress")
+        .style.width = (progress*100)+"%";
+
+      updateSceneText(progress);
+
+    }
+
+  }
+
+});
+
+
+/* SCENE 01: AWAKENING */
+
+intro.to(cameraRig,{
+
+  z:5,
+
+  targetZ:-25,
+
+  duration:1
+
+});
+
+
+/* SCENE 02: FLY THROUGH THE TUNNEL */
+
+intro.to(cameraRig,{
+
+  z:-32,
+
+  y:1.5,
+
+  targetZ:-65,
+
+  duration:1.5,
+
+  ease:"none"
+
+});
+
+
+/* SCENE 03: APPROACH PIPO */
+
+intro.to(cameraRig,{
+
+  x:0,
+
+  y:0,
+
+  z:-77,
+
+  targetX:0,
+
+  targetY:0,
+
+  targetZ:-85,
+
+  duration:1.2,
+
+  ease:"power1.inOut"
+
+});
+
+
+/* ORBIT AROUND PIPO */
+
+intro.to(cameraRig,{
+
+  x:6,
+
+  y:2,
+
+  z:-82,
+
+  targetX:0,
+
+  targetY:0,
+
+  targetZ:-85,
+
+  duration:.65,
+
+  ease:"none"
+
+});
+
+
+intro.to(cameraRig,{
+
+  x:0,
+
+  y:0,
+
+  z:-77,
+
+  targetX:0,
+
+  targetY:0,
+
+  targetZ:-85,
+
+  duration:.65,
+
+  ease:"none"
+
+});
+
+
+/* SCENE 04: DEEP JOURNEY */
+
+intro.to(cameraRig,{
+
+  x:-2,
+
+  y:1,
+
+  z:-125,
+
+  targetX:0,
+
+  targetY:0,
+
+  targetZ:-160,
+
+  duration:1.4,
+
+  ease:"none"
+
+});
+
+
+/* SCENE 05: RETURN TO FINAL VIEW */
+
+intro.to(cameraRig,{
+
+  x:0,
+
+  y:0,
+
+  z:-190,
+
+  targetX:0,
+
+  targetY:0,
+
+  targetZ:-220,
+
+  duration:1.3,
+
+  ease:"power1.inOut"
+
+});
+
+
+/* =====================================
+   7. TEXT SCENE MANAGEMENT
+===================================== */
+
+const copy = document.querySelector("#copy");
+
+const eyebrow = document.querySelector("#eyebrow");
+
+const heading = document.querySelector("#heading");
+
+const description = document.querySelector("#description");
+
+const enter = document.querySelector("#enter");
+
+let currentScene = -1;
+
+function updateSceneText(progress){
+
+  const index = Math.min(
+    CONFIG.scenes.length-1,
+    Math.floor(progress*CONFIG.scenes.length)
+  );
+
+  if(index === currentScene) return;
+
+  currentScene = index;
+
+  const data = CONFIG.scenes[index];
+
+  copy.classList.remove("active");
+
+  gsap.delayedCall(.25,()=>{
+
+    eyebrow.textContent = data.eyebrow;
+
+    heading.innerHTML = data.title;
+
+    description.textContent = data.description;
+
+    enter.classList.toggle(
+      "visible",
+      index === CONFIG.scenes.length-1
+    );
+
+    copy.classList.add("active");
+
+  });
+
+  document.querySelector("#scroll-hint").style.opacity =
+    index === CONFIG.scenes.length-1 ? "0" : "1";
+
+}
+
+
+/* =====================================
+   8. SKIP INTRO
+===================================== */
+
+document.querySelector("#skip").addEventListener(
+  "click",
+
+  ()=>{
+
+    const trigger = ScrollTrigger.getAll()[0];
+
+    if(trigger){
+
+      window.scrollTo({
+
+        top:trigger.end,
+
+        behavior:"smooth"
+
+      });
+
+    }
+
+  }
+
+);
+
+
+/* =====================================
+   9. RESPONSIVE RENDERING
+===================================== */
+
+function resize(){
+
+  camera.aspect =
+    window.innerWidth/window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio,1.75)
+  );
+
+}
+
+window.addEventListener("resize",resize);
+
+
+/* =====================================
+   10. ANIMATION LOOP
+===================================== */
+
+const clock = new THREE.Clock();
+
+function render(){
+
+  requestAnimationFrame(render);
+
+  const time = clock.getElapsedTime();
+
+  updateCamera();
+
+  // Ambient ring movement
+
+  rings.forEach((ring,i)=>{
+
+    ring.rotation.z =
+      Math.sin(time*.25+i)*.12;
+
+  });
+
+  // Atmospheric particle movement
+
+  particles.rotation.y = time*.008;
+
+  particles.rotation.x =
+    Math.sin(time*.1)*.025;
+
+  // Character subtle breathing
+
+  if(fox){
+
+    fox.material.rotation = 0;
+
+  }
+
+  renderer.render(scene,camera);
+
+}
+
+updateSceneText(0);
+
+render();
+
+ScrollTrigger.refresh();
+
+enter.href = CONFIG.website;
+
+</script>
+
+</body>
+</html>
